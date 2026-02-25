@@ -1144,5 +1144,16 @@
   "1143": "Prefetch inlining is enabled but no hint tree was provided during incremental static revalidation. The prefetch-hints.json manifest should contain an entry for this route.",
   "1144": "Prefetch inlining is enabled but no hints were found for route \"%s\". This is a bug in the Next.js build pipeline — prefetch-hints.json should contain an entry for every route that produces segment data.",
   "1145": "Internal Next.js Error: Prefetch inlining is enabled but no hints were found for route \"%s\". prefetch-hints.json should contain an entry for every route that produces segment data. This is a bug in Next.js.",
-  "1146": "Internal Next.js Error: Prefetch inlining is enabled but no hint tree was provided during incremental static revalidation. The prefetch-hints.json manifest should contain an entry for this route. This is a bug in Next.js."
+  "1146": "Internal Next.js Error: Prefetch inlining is enabled but no hint tree was provided during incremental static revalidation. The prefetch-hints.json manifest should contain an entry for this route. This is a bug in Next.js.",
+  "1147": "Worker pool is ending, no more calls can be made",
+  "1148": "Worker exited with code %s%s",
+  "1149": "This file must be run as a worker thread",
+  "1150": "Worker pool closed",
+  "1151": "Child can only be used on a forked process",
+  "1152": "Error when calling setup: %s",
+  "1153": "Worker pool ended before task could be processed",
+  "1154": "\"null\" or \"undefined\" thrown",
+  "1155": "Unexpected request from parent process: %s",
+  "1156": "Worker exited unexpectedly with code %s, signal %s",
+  "1157": "Worker restarted due to timeout"
 }
