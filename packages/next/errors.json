@@ -1155,5 +1155,8 @@
   "1154": "\"null\" or \"undefined\" thrown",
   "1155": "Unexpected request from parent process: %s",
   "1156": "Worker exited unexpectedly with code %s, signal %s",
-  "1157": "Worker restarted due to timeout"
+  "1157": "Worker restarted due to timeout",
+  "1158": "maxBootingWorkers must be at least 1",
+  "1159": "Worker exited during shutdown",
+  "1160": "Worker pool ended while requests were in-flight"
 }
