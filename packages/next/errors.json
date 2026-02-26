@@ -1158,5 +1158,6 @@
   "1157": "Worker restarted due to timeout",
   "1158": "maxBootingWorkers must be at least 1",
   "1159": "Worker exited during shutdown",
-  "1160": "Worker pool ended while requests were in-flight"
+  "1160": "Worker pool ended while requests were in-flight",
+  "1161": "Worker is ended, no more calls can be done to it"
 }
