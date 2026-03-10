@@ -1160,5 +1160,6 @@
   "1159": "Worker exited during shutdown",
   "1160": "Worker pool ended while requests were in-flight",
   "1161": "Worker is ended, no more calls can be done to it",
-  "1162": "Export encountered an error on %s, exiting the build."
+  "1162": "Export encountered an error on %s, exiting the build.",
+  "1163": "Worker timed out"
 }
