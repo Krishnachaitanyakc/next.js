@@ -9,6 +9,7 @@ export type ReadyErrorCause = {
   error: Error
   frames: () => Promise<readonly OriginalStackFrame[]>
   cause?: ReadyErrorCause
+  aggregateErrors?: ReadyErrorCause[]
 }
 
 export type ReadyRuntimeError = {
@@ -18,6 +19,7 @@ export type ReadyRuntimeError = {
   frames: () => Promise<readonly OriginalStackFrame[]>
   type: 'runtime' | 'console' | 'recoverable'
   cause?: ReadyErrorCause
+  aggregateErrors?: ReadyErrorCause[]
 }
 
 export const useFrames = (
@@ -47,6 +49,7 @@ export function getErrorByType(
       )
     }),
     cause: getCauseChain(event.error, isAppDir),
+    aggregateErrors: getAggregateErrors(event.error, isAppDir),
   }
   return readyRuntimeError
 }
@@ -71,7 +74,43 @@ function getCauseChain(
       )
     }),
     cause: getCauseChain(cause, isAppDir, depth + 1),
+    aggregateErrors: getAggregateErrors(cause, isAppDir, depth + 1),
   }
+}
+
+function getAggregateErrors(
+  error: Error,
+  isAppDir: boolean,
+  depth: number = 0
+): ReadyErrorCause[] | undefined {
+  if (depth >= 5) return undefined
+  if (
+    !(error instanceof AggregateError) ||
+    !Array.isArray(error.errors) ||
+    error.errors.length === 0
+  ) {
+    return undefined
+  }
+
+  const maxErrors = 5
+  return error.errors
+    .filter((e: unknown): e is Error => e instanceof Error)
+    .slice(0, maxErrors)
+    .map((childError) => {
+      const frames = parseStack(childError.stack || '')
+      return {
+        error: childError,
+        frames: createMemoizedPromise(async () => {
+          return await getOriginalStackFrames(
+            frames,
+            getErrorSource(childError),
+            isAppDir
+          )
+        }),
+        cause: getCauseChain(childError, isAppDir, depth + 1),
+        aggregateErrors: getAggregateErrors(childError, isAppDir, depth + 1),
+      }
+    })
 }
 
 function createMemoizedPromise<T>(
