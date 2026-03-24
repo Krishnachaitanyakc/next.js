@@ -2,20 +2,62 @@
   "$schema": "https://turborepo.org/schema.json",
   "extends": ["//"],
   "tasks": {
-    // "auto" is used by the workspace `pnpm build-all` script. It checks to see
-    // if there's already an up-to-date precompiled version of turbopack
-    // available before performing the build.
-    "build-native-auto": {
+    // Fingerprint all Rust inputs into a single stamp file. Every Rust task
+    // depends on this, so they only need inputs: [stamp file] instead of
+    // repeating the full list of Rust source globs.
+    "rust-fingerprint": {
       "inputs": [
+        "../../scripts/rust-fingerprint.js",
         "../../.cargo/**",
         "../../crates/**",
         "../../turbopack/crates/**",
         "!../../turbopack/crates/*/tests/**",
-        "../../Cargo.toml",
+        "../../**/Cargo.toml",
         "../../Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
         "../../rust-toolchain.toml",
       ],
+      "outputs": ["../../target/.rust-fingerprint"],
+    },
+
+    // Per-profile deps precompilation. Keyed on Cargo.lock + Cargo.toml only
+    // (not *.rs source), so the cache is shared across source-only changes.
+    // RUST_CACHE_UNIVERSE prevents cross-contamination between environments.
+    "cache-deps-dev": {
+      "inputs": [
+        "../../Cargo.lock",
+        "../../**/Cargo.toml",
+        "../../.cargo/**",
+        "../../rust-toolchain.toml",
+      ],
+      "env": ["RUST_CACHE_UNIVERSE", "RUST_CACHE_TARGET"],
+      "outputs": ["../../target/rust-deps-*-dev.tar.gz"],
+    },
+    "cache-deps-release": {
+      "inputs": [
+        "../../Cargo.lock",
+        "../../**/Cargo.toml",
+        "../../.cargo/**",
+        "../../rust-toolchain.toml",
+      ],
+      "env": ["RUST_CACHE_UNIVERSE", "RUST_CACHE_TARGET"],
+      "outputs": ["../../target/rust-deps-*-release.tar.gz"],
+    },
+    "cache-deps-release-with-assertions": {
+      "inputs": [
+        "../../Cargo.lock",
+        "../../**/Cargo.toml",
+        "../../.cargo/**",
+        "../../rust-toolchain.toml",
+      ],
+      "env": ["RUST_CACHE_UNIVERSE", "RUST_CACHE_TARGET"],
+      "outputs": ["../../target/rust-deps-*-release-with-assertions.tar.gz"],
+    },
+
+    // --- Build tasks (depend on fingerprint + profile-specific deps) ---
+
+    "build-native-auto": {
+      "dependsOn": ["rust-fingerprint"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": [
         "native/*.node",
@@ -24,100 +66,44 @@
       ],
     },
     "build-native": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../Cargo.toml",
-        "../../Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-dev"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
     "build-native-release": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-release"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
     "build-native-release-with-assertions": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-release-with-assertions"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
     "build-native-no-plugin": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-dev"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
     "build-native-no-plugin-release": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-release"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
     "build-wasm": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["../../crates/wasm/pkg/*"],
     },
     "build-native-wasi": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*"],
     },
@@ -130,19 +116,14 @@
       "outputs": ["../../target/docker-image.tar"],
     },
     "cache-build-native": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "!../../turbopack/crates/*/tests/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "env": ["CI"],
       "outputs": ["native/*.node", "native/index.d.ts"],
     },
+
+    // --- Check/test tasks (depend on fingerprint + dev-profile deps) ---
+
     "rust-check": {
       "dependsOn": [
         "rust-check-clippy",
@@ -152,60 +133,25 @@
       ],
     },
     "rust-check-clippy": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-dev"],
+      "inputs": ["../../target/.rust-fingerprint"],
     },
     "rust-check-doc": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-dev"],
+      "inputs": ["../../target/.rust-fingerprint"],
     },
     "rust-check-fmt": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint"],
+      "inputs": ["../../target/.rust-fingerprint"],
       "cache": false,
     },
     "rust-check-napi": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-dev"],
+      "inputs": ["../../target/.rust-fingerprint"],
     },
     "test-cargo-unit": {
-      "inputs": [
-        "../../.cargo/**",
-        "../../crates/**",
-        "../../turbopack/crates/**",
-        "../../**/Cargo.toml",
-        "../../**/Cargo.lock",
-        "../../.github/workflows/build_and_deploy.yml",
-        "../../rust-toolchain.toml",
-      ],
+      "dependsOn": ["rust-fingerprint", "cache-deps-release-with-assertions"],
+      "inputs": ["../../target/.rust-fingerprint"],
     },
   },
 }

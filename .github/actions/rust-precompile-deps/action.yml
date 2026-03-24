@@ -1,0 +1,22 @@
+name: 'Precompile Rust Deps'
+description: 'Build or restore external Rust dependencies. For workflows that call cargo directly (not through turbo tasks which handle deps via dependsOn).'
+inputs:
+  universe:
+    description: 'Build environment (docker, linux, macos, windows)'
+    required: true
+  target:
+    description: 'Rust target triple'
+    required: true
+  profile:
+    description: 'Cargo profile (dev, release, release-with-assertions)'
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - name: Precompile deps
+      shell: bash
+      env:
+        RUST_CACHE_UNIVERSE: ${{ inputs.universe }}
+        RUST_CACHE_TARGET: ${{ inputs.target }}
+        RUST_CACHE_PROFILE: ${{ inputs.profile }}
+      run: pnpm dlx turbo@${TURBO_VERSION} run cache-deps-${{ inputs.profile }} --remote-cache-timeout 300 --log-order stream

@@ -1,0 +1,44 @@
+name: 'Build Native in Docker'
+description: 'Build a native .node binary inside the next-swc-builder Docker container. Handles deps cache restore/save inside the container.'
+inputs:
+  target:
+    description: 'Rust target triple'
+    required: true
+  profile:
+    description: 'Cargo build profile'
+    required: false
+    default: 'release-with-assertions'
+  abi:
+    description: 'Target ABI (gnu or musl)'
+    required: true
+  arch:
+    description: 'Target architecture (x86_64 or aarch64)'
+    required: true
+  image:
+    description: 'Docker image name'
+    required: false
+    default: 'next-swc-builder:latest'
+runs:
+  using: 'composite'
+  steps:
+    - name: Build in docker
+      shell: bash
+      run: |
+        docker run --rm \
+          -e CI -e RUST_BACKTRACE -e CARGO_TERM_COLOR \
+          -e CARGO_INCREMENTAL=0 -e CARGO_REGISTRIES_CRATES_IO_PROTOCOL \
+          -e TURBO_API -e TURBO_TEAM -e TURBO_TOKEN -e TURBO_VERSION -e TURBO_CACHE="remote:rw" \
+          -e TARGET="${{ inputs.target }}" \
+          -e ABI="${{ inputs.abi }}" \
+          -e ARCH="${{ inputs.arch }}" \
+          -e BUILD_TASK="build-native-${{ inputs.profile }}" \
+          -e RUST_CACHE_UNIVERSE=docker \
+          -e RUST_CACHE_TARGET="${{ inputs.target }}" \
+          -e RUST_CACHE_PROFILE="${{ inputs.profile }}" \
+          -v $HOME/.cargo/git:/root/.cargo/git \
+          -v $HOME/.cargo/registry:/root/.cargo/registry \
+          -v ${{ github.workspace }}:/build \
+          -w /build \
+          --entrypoint bash \
+          ${{ inputs.image }} \
+          -c 'node scripts/rust-cache.js --precompile-deps && bash -xeo pipefail scripts/docker-native-build.sh'

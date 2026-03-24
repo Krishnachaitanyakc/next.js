@@ -15,8 +15,9 @@ on:
 env:
   TURBOPACK_BENCH_COUNTS: '100'
   TURBOPACK_BENCH_PROGRESS: '1'
-
   NODE_LTS_VERSION: 20
+  TURBO_TEAM: 'vercel'
+  TURBO_CACHE: 'remote:rw'
 
 jobs:
   test:
@@ -45,6 +46,12 @@ jobs:
       # We need to install the dependencies for the benchmark apps
       - run: pnpm install
         working-directory: turbopack/benchmark-apps
+
+      - uses: ./.github/actions/rust-precompile-deps
+        with:
+          universe: linux
+          target: x86_64-unknown-linux-gnu
+          profile: release
 
       - name: Build benchmarks for tests
         timeout-minutes: 120

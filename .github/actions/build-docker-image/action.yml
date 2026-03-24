@@ -1,0 +1,12 @@
+name: 'Build Docker Image'
+description: 'Build or restore the next-swc-builder Docker image via turbo remote cache.'
+runs:
+  using: 'composite'
+  steps:
+    - name: Pull from turbo cache
+      shell: bash
+      run: pnpm dlx turbo@${TURBO_VERSION} run build-docker-image --remote-cache-timeout 300 --log-order stream
+
+    - name: Load image
+      shell: bash
+      run: node scripts/docker-image-cache.js --load

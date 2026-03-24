@@ -93,6 +93,7 @@ on:
 env:
   NAPI_CLI_VERSION: 2.18.4
   TURBO_VERSION: 2.8.11
+  TURBO_ARGS: '-v --env-mode loose --remote-cache-timeout 300 --log-order stream'
   NODE_LTS_VERSION: 20.9.0
   # run-tests.js reads `TEST_CONCURRENCY` if no explicit `--concurrency` or `-c`
   # argument is provided
@@ -243,14 +244,6 @@ jobs:
 
       - run: corepack prepare --activate yarn@1.22.19 && npm i -g "@napi-rs/cli@${NAPI_CLI_VERSION}"
 
-      - name: Cache on ${{ github.ref_name }}
-        uses: ijjk/rust-cache@turbo-cache-v1.0.9
-        if: ${{ inputs.rustCacheKey }}
-        with:
-          cache-provider: 'turbo'
-          save-if: ${{ github.ref_name == 'canary' }}
-          shared-key: ${{ inputs.rustCacheKey }}-${{ inputs.buildNativeTarget }}-build-${{ inputs.rustBuildProfile }}-${{ hashFiles('.cargo/config.toml') }}
-
       # clean up any previous artifacts to avoid hitting disk space limits
       - run: git clean -xdf && rm -rf /tmp/next-repo-*; rm -rf /tmp/next-install-* /tmp/yarn-* /tmp/ncc-cache target
 
@@ -260,15 +253,17 @@ jobs:
           git config --global user.name "vercel-ci-bot"
           git config --global user.email "infra+ci@vercel.com"
 
-      - run: cargo clean
-        if: ${{ inputs.skipNativeBuild != 'yes' || inputs.needsNextest == 'yes' || inputs.needsRust == 'yes' }}
-
       # normalize versions before build-native for better cache hits
       - run: node scripts/normalize-version-bump.js
         name: normalize versions
 
-      - run: pnpm dlx turbo@${TURBO_VERSION} run build-native-${{ inputs.rustBuildProfile }} -v --env-mode loose --remote-cache-timeout 90 --summarize -- --target ${{ inputs.buildNativeTarget }}
+      # Turbo handles deps precompilation automatically via dependsOn.
+      # The cache-deps task runs first, restoring or building external deps.
+      - run: pnpm dlx turbo@${TURBO_VERSION} run build-native-${{ inputs.rustBuildProfile }} ${TURBO_ARGS} --summarize -- --target ${{ inputs.buildNativeTarget }}
         if: ${{ inputs.skipNativeBuild != 'yes' }}
+        env:
+          RUST_CACHE_UNIVERSE: linux
+          RUST_CACHE_TARGET: ${{ inputs.buildNativeTarget }}
 
       - name: Upload next-swc artifact
         if: ${{ inputs.uploadSwcArtifact == 'yes' }}
@@ -312,7 +307,7 @@ jobs:
 
       - name: Fetch test timings via turbo
         if: ${{ inputs.testTimingsArtifact == '' }}
-        run: pnpm dlx turbo@${TURBO_VERSION} run get-test-timings -- --build ${{ github.sha }}
+        run: pnpm dlx turbo@${TURBO_VERSION} run get-test-timings ${TURBO_ARGS} -- --build ${{ github.sha }}
 
       - run: ${{ inputs.afterBuild }}
         # defaults.run.shell sets a stronger options (`-leo pipefail`)
